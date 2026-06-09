@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тендерный анализ: долота и долотный сервис</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --color-bg:#f5f7fa; --color-surface:#ffffff; --color-text:#1a2035; --color-text-muted:#5a6480;
+  --color-primary:#1e4799; --color-primary-light:#e8eef8; --color-accent:#f4801a;
+  --color-success:#2a8a52; --color-warning:#d4860e; --color-error:#c0392b;
+  /* дополнительные корпоративные цвета для компаний/категорий */
+  --c1:#1e4799; --c2:#f4801a; --c3:#2a8a52; --c4:#6c5ce7; --c5:#00a3a3;
+  --c6:#b8336a; --c7:#d4860e; --c8:#7d8597; --c9:#3aaed8;
+  --radius:14px; --shadow:0 1px 3px rgba(26,32,53,.06),0 8px 24px rgba(26,32,53,.05);
+  --border:1px solid #e4e9f2;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;background:var(--color-bg);color:var(--color-text);line-height:1.55;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.kpi-num,.stat-num{font-family:'Montserrat',sans-serif}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;height:auto}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+.muted{color:var(--color-text-muted)}
+
+/* HEADER */
+header.hero{background:linear-gradient(135deg,#0e2452 0%,#1e4799 60%,#21509f 100%);color:#fff;padding:46px 0 48px;position:relative;overflow:hidden}
+header.hero::after{content:"";position:absolute;inset:0;background:
+  repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 1px,transparent 1px 64px);pointer-events:none}
+.hero-logo{display:block;height:52px;width:auto;margin-bottom:18px;filter:brightness(0) invert(1)}
+.hero h1{font-size:clamp(28px,4vw,44px);font-weight:800;margin:18px 0 10px;line-height:1.1;max-width:900px}
+.hero p.sub{max-width:780px;color:#d6e1f5;font-size:16px}
+.glass-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:34px}
+.glass{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(8px);border-radius:var(--radius);padding:18px 20px}
+.glass .g-num{font-family:'Montserrat';font-size:26px;font-weight:800;color:#fff;display:flex;align-items:center;gap:8px}
+.glass .g-label{font-size:12.5px;color:#cdd9f0;margin-top:4px}
+.glass i{width:18px;height:18px;color:var(--color-accent)}
+
+/* STICKY NAV */
+nav.sticky{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:var(--border)}
+nav.sticky .wrap{display:flex;gap:6px;align-items:center;overflow-x:auto;height:58px}
+nav.sticky a{font-size:13.5px;font-weight:600;color:var(--color-text-muted);padding:8px 13px;border-radius:8px;white-space:nowrap;transition:.15s}
+nav.sticky a:hover{color:var(--color-primary);background:var(--color-primary-light)}
+nav.sticky a.active{color:var(--color-primary);background:var(--color-primary-light)}
+
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:20px;position:relative;z-index:5}
+.kpi-card{background:var(--color-surface);border:var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:26px}
+.kpi-ic{width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:var(--color-primary-light);margin-bottom:14px}
+.kpi-ic i{width:22px;height:22px;color:var(--color-primary)}
+.kpi-ic.acc{background:#fdeede}.kpi-ic.acc i{color:var(--color-accent)}
+.kpi-ic.suc{background:#e3f3ea}.kpi-ic.suc i{color:var(--color-success)}
+.kpi-ic.err{background:#f8e7e4}.kpi-ic.err i{color:var(--color-error)}
+.kpi-num{font-size:30px;font-weight:800;line-height:1}
+.kpi-label{font-size:13px;color:var(--color-text-muted);margin-top:6px}
+
+/* SECTIONS */
+section{padding:46px 0;border-top:1px solid #eef1f6}
+.sec-head{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.sec-num{font-family:'Montserrat';font-weight:800;font-size:14px;color:#fff;background:var(--color-primary);width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.sec-head h2{font-size:23px;font-weight:700}
+.sec-desc{color:var(--color-text-muted);margin:0 0 24px 42px;max-width:880px;font-size:15px}
+
+.grid-2{display:grid;grid-template-columns:1.05fr .95fr;gap:22px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:var(--color-surface);border:var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px}
+.card h3{font-size:15px;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.card h3 i{width:17px;height:17px;color:var(--color-primary)}
+.card .cap{font-size:12.5px;color:var(--color-text-muted);margin-bottom:14px}
+.chart-box{position:relative;height:300px}
+.chart-box.tall{height:360px}
+
+/* INSIGHT */
+.insight-card{display:flex;gap:14px;background:var(--color-surface);border:var(--border);border-left:4px solid var(--color-accent);border-radius:12px;padding:18px}
+.insight-card .ico{flex:none;width:38px;height:38px;border-radius:10px;background:#fdeede;display:flex;align-items:center;justify-content:center}
+.insight-card .ico i{width:20px;height:20px;color:var(--color-accent)}
+.insight-card.blue{border-left-color:var(--color-primary)}.insight-card.blue .ico{background:var(--color-primary-light)}.insight-card.blue .ico i{color:var(--color-primary)}
+.insight-card.green{border-left-color:var(--color-success)}.insight-card.green .ico{background:#e3f3ea}.insight-card.green .ico i{color:var(--color-success)}
+.insight-card.red{border-left-color:var(--color-error)}.insight-card.red .ico{background:#f8e7e4}.insight-card.red .ico i{color:var(--color-error)}
+.insight-card h4{font-size:14.5px;font-weight:700;margin-bottom:3px}
+.insight-card p{font-size:13.5px;color:var(--color-text-muted)}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto;border:var(--border);border-radius:12px}
+table.data-table{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--color-surface)}
+.data-table thead th{background:var(--color-primary);color:#fff;font-weight:600;text-align:left;padding:11px 14px;font-size:12.5px;letter-spacing:.02em}
+.data-table tbody td{padding:10px 14px;border-top:var(--border)}
+.data-table tbody tr:nth-child(even){background:#f8fafc}
+.data-table tbody tr:hover{background:var(--color-primary-light)}
+.data-table td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.data-table td.c{text-align:center}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px}
+.tag.s{background:var(--color-primary-light);color:var(--color-primary)}
+.tag.p{background:#fdeede;color:#b9620c}
+.tag.i{background:#e3f3ea;color:var(--color-success)}
+.tag.n{background:#eef1f6;color:var(--color-text-muted)}
+.tag.up{background:#e3f3ea;color:var(--color-success)}
+.tag.flat{background:#fbf0d8;color:var(--color-warning)}
+.tag.new{background:#ede9fb;color:#5a4bd0}
+
+.note{font-size:13px;color:var(--color-text-muted);background:#fbfcfe;border:var(--border);border-radius:10px;padding:14px 16px;display:flex;gap:10px;align-items:flex-start;margin-top:18px}
+.note i{width:17px;height:17px;color:var(--color-warning);flex:none;margin-top:2px}
+
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px}
+.legend span{font-size:12.5px;color:var(--color-text-muted);display:flex;align-items:center;gap:6px}
+.dot{width:11px;height:11px;border-radius:3px;display:inline-block}
+
+/* interactive segmented control */
+.seg{display:inline-flex;background:var(--color-primary-light);border-radius:9px;padding:3px;gap:2px;margin-bottom:14px}
+.seg button{font-family:'Inter',sans-serif;font-size:12px;font-weight:600;color:var(--color-text-muted);background:transparent;border:0;padding:5px 13px;border-radius:7px;cursor:pointer;transition:.15s}
+.seg button:hover{color:var(--color-primary)}
+.seg button.active{background:var(--color-surface);color:var(--color-primary);box-shadow:0 1px 2px rgba(0,0,0,.10)}
+
+/* card hover + reveal */
+.card,.kpi-card,.insight-card{transition:transform .18s ease,box-shadow .18s ease}
+.card:hover,.kpi-card:hover,.insight-card:hover{transform:translateY(-2px);box-shadow:0 4px 10px rgba(26,32,53,.08),0 16px 36px rgba(26,32,53,.07)}
+.reveal{opacity:0;transform:translateY(20px);transition:opacity .6s ease,transform .6s ease}
+.reveal.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}
+
+footer{background:#0e2452;color:#cdd9f0;padding:24px 0;font-size:14px}
+footer .wrap{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
+.footer-logo{align-self:flex-start;height:54px;width:auto;filter:brightness(0) invert(1)}
+footer .contact{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:0;font-family:'Montserrat',sans-serif;font-weight:600;letter-spacing:.01em}
+footer .contact a{color:#fff;display:inline-flex;align-items:center;gap:8px;transition:.15s}
+footer .contact a:hover{color:var(--color-accent)}
+footer .contact .divider{color:#3c5fa0}
+
+@media(min-width:560px) and (max-width:1023px){
+  .glass-row{grid-template-columns:repeat(2,1fr)}
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .grid-2{grid-template-columns:1fr}
+  .grid-3{grid-template-columns:repeat(2,1fr)}
+  .hero h1{font-size:28px}
+  .hero p.sub{font-size:14px}
+  .kpi-num{font-size:24px}
+  .tbl-wrap .data-table{min-width:500px}
+}
+@media(max-width:559px){
+  .glass-row{grid-template-columns:1fr}
+  .kpi-grid{grid-template-columns:1fr;gap:16px}
+  .grid-2{grid-template-columns:1fr}
+  .grid-3{grid-template-columns:1fr}
+  .hero h1{font-size:22px}
+  .hero p.sub{font-size:13px}
+  header.hero{padding:30px 0 36px}
+  .kpi-num{font-size:22px}
+  .kpi-card{padding:18px}
+  section{padding:30px 0}
+  .sec-head h2{font-size:18px}
+  .wrap{padding:0 16px}
+  .chart-box{height:250px}
+  .chart-box.tall{height:300px}
+  nav.sticky .wrap{height:48px}
+  nav.sticky a{font-size:12px;padding:6px 10px}
+  .insight-card{flex-direction:column;padding:14px}
+  .glass .g-num{font-size:20px}
+  .glass .g-label{font-size:11px}
+  footer{font-size:13px}
+  .footer-logo{align-self:center}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="hero">
+  <div class="wrap">
+    <img src="лого-Photoroom.png" alt="Business Touch Oil Consult" class="hero-logo">
+    <h1>Рынок закупок: долота и долотный сервис</h1>
+    <p class="sub">Исследование построено исключительно на реестрах закупок за 2025 г. (полный год) и 2026 г. (январь – начало июня). Из массива отобраны только профильные процедуры бурового профиля; нерелевантные совпадения по слову «долото» (медицина, школьные мастерские, сельхозтехника) исключены.</p>
+    <div class="glass-row">
+      <div class="glass"><div class="g-num"><i data-lucide="file-stack"></i> 61</div><div class="g-label">профильных процедур в массиве (2025 + 5 мес. 2026)</div></div>
+      <div class="glass"><div class="g-num"><i data-lucide="building-2"></i> 20+</div><div class="g-label">заказчиков нефтегазового и бурового профиля</div></div>
+      <div class="glass"><div class="g-num"><i data-lucide="trending-up"></i> Рост</div><div class="g-label">опережающий темп публикаций в 2026 г.</div></div>
+      <div class="glass"><div class="g-num"><i data-lucide="banknote"></i> 23,3 млн</div><div class="g-label">крупнейший раскрытый лот, ₽ (долотный сервис)</div></div>
+    </div>
+  </div>
+</header>
+
+<!-- STICKY NAV -->
+<nav class="sticky">
+  <div class="wrap">
+    <a href="#s1" class="nav-link">Лидеры</a>
+    <a href="#s2" class="nav-link">Динамика</a>
+    <a href="#s3" class="nav-link">По заказчикам</a>
+    <a href="#s4" class="nav-link">Цели</a>
+    <a href="#s5" class="nav-link">Топ-позиции</a>
+    <a href="#s6" class="nav-link">Объём рынка</a>
+    <a href="#s7" class="nav-link">Низкий спрос</a>
+    <a href="#s8" class="nav-link">Выводы</a>
+  </div>
+</nav>
+
+<div class="wrap">
+
+  <!-- KPI GRID -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-ic"><i data-lucide="layers"></i></div>
+      <div class="kpi-num">37 → 24</div>
+      <div class="kpi-label">Процедур: 2025 (год) против 2026 (5 мес.) — годовой итог 2026 опередит</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-ic acc"><i data-lucide="wrench"></i></div>
+      <div class="kpi-num">~33%</div>
+      <div class="kpi-label">Доля сервиса / отработки долот — крупнейшая категория спроса</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-ic suc"><i data-lucide="coins"></i></div>
+      <div class="kpi-num">27,2 млн ₽</div>
+      <div class="kpi-label">Раскрытая НМЦ за 5 мес. 2026 (против 15,2 млн ₽ за весь 2025)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-ic err"><i data-lucide="lock"></i></div>
+      <div class="kpi-num">~87%</div>
+      <div class="kpi-label">Лотов без раскрытой цены — рынок преимущественно коммерческий (B2B)</div>
+    </div>
+  </div>
+
+  <!-- SECTION 1 -->
+  <section id="s1">
+    <div class="sec-head"><div class="sec-num">1</div><h2>Лидеры закупок</h2></div>
+    <p class="sec-desc">Спрос концентрируется вокруг крупных нефтегазовых холдингов Волго-Уральского региона. По частоте процедур лидируют группа «Татнефть» и «Удмуртнефть-Бурение»; по масштабу отдельного лота — «Оренбургнефтеотдача».</p>
+    <div class="grid-2">
+      <div class="card">
+        <h3><i data-lucide="pie-chart"></i> Доля заказчиков по числу процедур</h3>
+        <div class="cap">Совокупно 2025 + 5 мес. 2026, профильные закупки</div>
+        <div class="chart-box"><canvas id="chShare"></canvas></div>
+      </div>
+      <div class="card">
+        <h3><i data-lucide="list-ordered"></i> Рейтинг заказчиков</h3>
+        <div class="cap">Профиль и количество процедур</div>
+        <div class="tbl-wrap">
+          <table class="data-table">
+            <thead><tr><th>Заказчик / группа</th><th class="c">Проц.</th><th>Профиль</th></tr></thead>
+            <tbody>
+              <tr><td>Группа «Татнефть»</td><td class="c">10</td><td>Поставка/аренда долот, рамочные договоры</td></tr>
+              <tr><td>«Удмуртнефть-Бурение»</td><td class="c">7</td><td>Отработка долот, ВЗД, ЗБС</td></tr>
+              <tr><td>ГБУ «УДП» (Пермь)</td><td class="c">6</td><td>Инструмент для бурения (44-ФЗ)</td></tr>
+              <tr><td>АО «Завод Бурсервис»</td><td class="c">5</td><td>Шарошечные и буровые долота</td></tr>
+              <tr><td>АО «ННК»</td><td class="c">4</td><td>Долота шарошечные (полугодиями)</td></tr>
+              <tr><td>АО «Волгабурмаш»</td><td class="c">3</td><td>Стенды и оснастка (производитель)</td></tr>
+              <tr><td>ООО «ТНГ-Групп»</td><td class="c">3</td><td>Аренда буроборудования</td></tr>
+              <tr><td>«Оренбургнефтеотдача»</td><td class="c">2</td><td>Долотный сервис (крупнейшая НМЦ)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:18px" class="insight-card blue">
+      <div class="ico"><i data-lucide="target"></i></div>
+      <div><h4>Ключевой инсайт</h4><p>Покупатели сервиса (отработка долот) и покупатели товара (поставка долот) — разные профили. «Удмуртнефть-Бурение» и «Диалл Альянс» формируют сервисный спрос, «Татнефть», «ННК» и «Завод Бурсервис» — товарный. «Волгабурмаш» представляет производственное звено рынка, а не потребление.</p></div>
+    </div>
+  </section>
+
+  <!-- SECTION 2 -->
+  <section id="s2">
+    <div class="sec-head"><div class="sec-num">2</div><h2>Динамика закупок (общая)</h2></div>
+    <p class="sec-desc">2026 год представлен лишь пятью месяцами, но уже набрал около двух третей количества за весь 2025 г. При сохранении темпа годовой итог 2026 г. превысит 2025 г. — динамика положительная.</p>
+    <div class="grid-2">
+      <div class="card">
+        <h3><i data-lucide="bar-chart-3"></i> Число процедур по годам</h3>
+        <div class="cap">2026 — неполный период (янв – начало июня)</div>
+        <div class="chart-box"><canvas id="chYear"></canvas></div>
+      </div>
+      <div class="card">
+        <h3><i data-lucide="coins"></i> Раскрытая НМЦ по годам</h3>
+        <div class="cap">Только лоты с раскрытой ценой, млн ₽</div>
+        <div class="chart-box"><canvas id="chMoney"></canvas></div>
+      </div>
+    </div>
+    <div class="note"><i data-lucide="alert-triangle"></i><div>Прямое сравнение «год к году» некорректно из-за неполноты 2026 г. Денежный рост обусловлен прежде всего лотом «Оренбургнефтеотдача» (Ореховское м-е): 23,3 млн ₽ против 10,2 млн ₽ годом ранее — рост в ~2,3 раза.</div></div>
+  </section>
+
+  <!-- SECTION 3 -->
+  <section id="s3">
+    <div class="sec-head"><div class="sec-num">3</div><h2>Динамика по заказчикам</h2></div>
+    <p class="sec-desc">У большинства крупных заказчиков темп сохраняется или растёт. В 2026 г. появился новый заметный игрок-арендодатель «ТНГ-Групп», а «Татнефть» расширила пул юрлиц группы и перешла к закупке PDC-долот.</p>
+    <div class="card">
+      <h3><i data-lucide="git-compare-arrows"></i> Процедуры по заказчикам: 2025 против 2026</h3>
+      <div class="cap">Топ заказчиков профильного рынка</div>
+        <div class="seg" data-seg="cust">
+          <button class="active" data-val="both">Оба периода</button>
+          <button data-val="2025">2025</button>
+          <button data-val="2026">2026</button>
+        </div>
+        <div class="chart-box tall"><canvas id="chByCust"></canvas></div>
+    </div>
+    <div class="grid-3" style="margin-top:18px">
+      <div class="insight-card green"><div class="ico"><i data-lucide="repeat"></i></div><div><h4>Стабильный поток</h4><p>«Удмуртнефть-Бурение» и «Завод Бурсервис» — регулярные процедуры с интервалом 1–2 месяца.</p></div></div>
+      <div class="insight-card"><div class="ico"><i data-lucide="trending-up"></i></div><div><h4>Укрупнение лотов</h4><p>«Оренбургнефтеотдача» — рост стоимости сервисного контракта в ~2,3 раза при той же частоте.</p></div></div>
+      <div class="insight-card blue"><div class="ico"><i data-lucide="user-plus"></i></div><div><h4>Новые игроки</h4><p>«ТНГ-Групп» вышел сразу с тремя лотами аренды (Оренбуржье, Зап. Сибирь, Респ. Коми).</p></div></div>
+    </div>
+  </section>
+
+  <!-- SECTION 4 -->
+  <section id="s4">
+    <div class="sec-head"><div class="sec-num">4</div><h2>Цели и предпосылки закупок</h2></div>
+    <p class="sec-desc">Профильные закупки обслуживают производственный цикл строительства и ремонта нефтегазовых скважин. Публикации предшествует утверждённая программа буровых работ и дефектовка фактической потребности.</p>
+    <div class="grid-3">
+      <div class="card"><h3><i data-lucide="construction"></i> Строительство скважин</h3><p class="muted" style="font-size:13.5px">Наклонно-направленное бурение эксплуатационных и поисково-разведочных скважин, в т.ч. малого диаметра.</p></div>
+      <div class="card"><h3><i data-lucide="git-branch"></i> Зарезка боковых стволов</h3><p class="muted" style="font-size:13.5px">ЗБС при реконструкции и КРС — главный драйвер сервиса «отработки долот».</p></div>
+      <div class="card"><h3><i data-lucide="package"></i> Текущее снабжение</h3><p class="muted" style="font-size:13.5px">Поставка и аренда долот по рамочным договорам и полугодовыми партиями.</p></div>
+      <div class="card"><h3><i data-lucide="factory"></i> Производство долот</h3><p class="muted" style="font-size:13.5px">«Волгабурмаш» закупает стенды и оснастку — отечественное производственное звено рынка.</p></div>
+      <div class="card"><h3><i data-lucide="recycle"></i> Утилизация</h3><p class="muted" style="font-size:13.5px">Реализация лома отработанных шарошечных долот (ФосАгро) — обратная сделка.</p></div>
+      <div class="card"><h3><i data-lucide="calendar-clock"></i> Что предшествует</h3><p class="muted" style="font-size:13.5px">Годовой/полугодовой план бурения, привязка к скважине и лицензионному участку, рамочные и долгосрочные (2026–2028) договоры.</p></div>
+    </div>
+  </section>
+
+  <!-- SECTION 5 -->
+  <section id="s5">
+    <div class="sec-head"><div class="sec-num">5</div><h2>Топ-позиции рынка</h2></div>
+    <p class="sec-desc">Самая частая категория — услуги отработки долот и долотный сервис; базовый товар — шарошечные долота. Заметен растущий спрос на PDC-долота.</p>
+    <div class="grid-2">
+      <div class="card">
+        <h3><i data-lucide="bar-chart-horizontal-big"></i> Структура спроса по категориям</h3>
+        <div class="cap">Число процедур, совокупно за период</div>
+        <div class="chart-box"><canvas id="chStruct"></canvas></div>
+      </div>
+      <div class="card">
+        <h3><i data-lucide="star"></i> Наиболее востребованное</h3>
+        <div class="cap">Ранжирование по частоте</div>
+        <div class="tbl-wrap">
+          <table class="data-table">
+            <thead><tr><th>Позиция</th><th class="c">Спрос</th></tr></thead>
+            <tbody>
+              <tr><td>Услуги отработки долот, долотный / долотно-турбинный сервис, сопровождение ННБ</td><td class="c"><span class="tag s">Высокий</span></td></tr>
+              <tr><td>Долота шарошечные / трёхшарошечные</td><td class="c"><span class="tag s">Высокий</span></td></tr>
+              <tr><td>Долота PDC (295,3 / 220,7 / 132 мм)</td><td class="c"><span class="tag p">Средний, рост</span></td></tr>
+              <tr><td>Буровой инструмент / инструмент для бурения</td><td class="c"><span class="tag p">Средний</span></td></tr>
+              <tr><td>Аренда / прокат долот и буроборудования</td><td class="c"><span class="tag p">Средний</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 6 -->
+  <section id="s6">
+    <div class="sec-head"><div class="sec-num">6</div><h2>Объём рынка и его динамика</h2></div>
+    <p class="sec-desc">Корректный измеритель объёма — количество процедур (НМЦ раскрыта лишь у 8 из них). Совокупно по массиву — около 61 процедуры. Главные сдвиги 2025 → 2026 показаны ниже.</p>
+    <div class="grid-2">
+      <div class="card">
+        <h3><i data-lucide="layers-3"></i> Категории по годам</h3>
+        <div class="cap">Число процедур, 2025 против 2026 (5 мес.)</div>
+        <div class="seg" data-seg="cat">
+          <button class="active" data-val="both">Оба периода</button>
+          <button data-val="2025">2025</button>
+          <button data-val="2026">2026</button>
+        </div>
+        <div class="chart-box tall"><canvas id="chCatYear"></canvas></div>
+      </div>
+      <div class="card">
+        <h3><i data-lucide="activity"></i> Главные количественные сдвиги</h3>
+        <div class="cap">Структурные изменения спроса</div>
+        <div class="tbl-wrap">
+          <table class="data-table">
+            <thead><tr><th>Категория</th><th class="c">2025</th><th class="c">2026</th><th class="c">Тренд</th></tr></thead>
+            <tbody>
+              <tr><td>Сервис / отработка долот</td><td class="c">15</td><td class="c">5</td><td class="c"><span class="tag flat">темп</span></td></tr>
+              <tr><td>Поставка / аренда долот</td><td class="c">13</td><td class="c">6</td><td class="c"><span class="tag up">рост</span></td></tr>
+              <tr><td>Буровой инструмент</td><td class="c">7</td><td class="c">6</td><td class="c"><span class="tag up">рост</span></td></tr>
+              <tr><td>Аренда буроборудования</td><td class="c">0</td><td class="c">3</td><td class="c"><span class="tag new">новое</span></td></tr>
+              <tr><td>Оснастка / стенды</td><td class="c">1</td><td class="c">2</td><td class="c"><span class="tag up">рост</span></td></tr>
+              <tr><td>Лом долот</td><td class="c">1</td><td class="c">1</td><td class="c"><span class="tag flat">стабил.</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note"><i data-lucide="info"></i><div>Денежные суммы носят иллюстративный характер: ~87% профильных лотов закрыты по цене (коммерческие закупки без НМЦ).</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 7 -->
+  <section id="s7">
+    <div class="sec-head"><div class="sec-num">7</div><h2>Позиции с самым низким спросом</h2></div>
+    <p class="sec-desc">Нишевые и единичные позиции — преимущественно производственное оборудование и узкоспециальные типы долот.</p>
+    <div class="grid-3">
+      <div class="insight-card red"><div class="ico"><i data-lucide="flask-conical"></i></div><div><h4>Стенды и оснастка</h4><p>Стенды испытаний и установка закачки смазки в опору — единичные процедуры, только «Волгабурмаш».</p></div></div>
+      <div class="insight-card red"><div class="ico"><i data-lucide="mountain"></i></div><div><h4>PDC для горнорудных работ</h4><p>Единичный случай («Шешмаойл») — не нефтянка, а горнорудный сегмент.</p></div></div>
+      <div class="insight-card red"><div class="ico"><i data-lucide="circle-dot"></i></div><div><h4>Бицентричные долота (БЦД)</h4><p>Узкая технологическая ниша; появляются только в 2026 г. («Удмуртнефть-Бурение»).</p></div></div>
+      <div class="insight-card red"><div class="ico"><i data-lucide="recycle"></i></div><div><h4>Лом долот</h4><p>Одна процедура в год (ФосАгро); это продажа, а не закупка.</p></div></div>
+      <div class="insight-card red"><div class="ico"><i data-lucide="tag"></i></div><div><h4>Брендовые позиции</h4><p>«Долото буровое SYNTROLEUM» — единичный редкий запрос («Катобьнефть»).</p></div></div>
+      <div class="insight-card red"><div class="ico"><i data-lucide="hammer"></i></div><div><h4>Пневмоударный инструмент</h4><p>Долото Ø270 в составе пневмоударника — разовая срочная закупка.</p></div></div>
+    </div>
+  </section>
+
+  <!-- SECTION 8 -->
+  <section id="s8">
+    <div class="sec-head"><div class="sec-num">8</div><h2>Уникальность, барьеры и выводы</h2></div>
+    <p class="sec-desc">Профильный рынок — преимущественно коммерческий (B2B): торги публикуют сами нефтегазовые и буровые компании на отраслевых и собственных ЭТП. Госзаказ по профилю минимален.</p>
+    <div class="grid-2">
+      <div class="card">
+        <h3><i data-lucide="shield-check"></i> Барьеры входа и специфика</h3>
+        <div class="cap">Что отличает рынок долотного сервиса</div>
+        <div class="tbl-wrap">
+          <table class="data-table">
+            <thead><tr><th>Фактор</th><th>Содержание</th></tr></thead>
+            <tbody>
+              <tr><td>Лицензии и допуски</td><td>Работы на ОПО: членство в СРО, аттестованный персонал, разрешения Ростехнадзора</td></tr>
+              <tr><td>Технологии</td><td>ННБ, РУС, бурение боковых стволов, малый диаметр, обсадной хвостовик, ВЗД/ГЗД, телеметрия</td></tr>
+              <tr><td>Стандарты</td><td>ГОСТ 20692-2003, ТУ; типоразмеры 123,8 / 132 / 215,9 / 220,7 / 270 / 295,3 мм</td></tr>
+              <tr><td>Форматы договоров</td><td>Рамочные договоры, долгосрочные сервисы 2026–2028, мониторинги цен</td></tr>
+              <tr><td>Импортозамещение</td><td>Требование «долот отечественного производства» при з/ч к станкам Atlas Copco / СБШ-250</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h3><i data-lucide="network"></i> Где и кем публикуются закупки</h3>
+        <div class="cap">Распределение профильных процедур по типу торгов</div>
+        <div class="chart-box"><canvas id="chType"></canvas></div>
+        <div class="legend">
+          <span><span class="dot" style="background:var(--c1)"></span> Коммерческие (B2B)</span>
+          <span><span class="dot" style="background:var(--c2)"></span> 223-ФЗ (ЕИС)</span>
+          <span><span class="dot" style="background:var(--c3)"></span> 44-ФЗ (госзаказ)</span>
+          <span><span class="dot" style="background:var(--c8)"></span> Реализация (продажа)</span>
+        </div>
+      </div>
+    </div>
+    <div class="grid-2" style="margin-top:18px">
+      <div class="insight-card"><div class="ico"><i data-lucide="key-round"></i></div><div><h4>Вывод для поставщика</h4><p>Для доступа к основному объёму рынка необходима аккредитация на коммерческих и отраслевых ЭТП нефтекомпаний (B2B-Center, ТЭК-Торг, ЭТП «Татнефть», ЭТП ГПБ, Металл-ИТ), а не только присутствие в ЕИС.</p></div></div>
+      <div class="insight-card green"><div class="ico"><i data-lucide="compass"></i></div><div><h4>Прогноз ближайших окон</h4><p>«ННК» — ~июнь-июль 2026 (партия на 2 полугодие); «Удмуртнефть-Бурение» — ежеквартально; «Татнефть» — II полугодие 2026; несостоявшиеся процедуры переобъявляются через 2–6 недель.</p></div></div>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <div class="wrap" style="display:flex; align-items:center; justify-content:center; position:relative; padding-top:24px; padding-bottom:24px;">
+    <img src="лого-Photoroom.png" alt="Touch Oil" style="height:44px; filter:brightness(0) invert(1); position:absolute; left:24px;">
+    <div class="contact">
+      <a href="https://www.touchoil-consult.com" target="_blank" rel="noopener"><i data-lucide="globe"></i> www.touchoil-consult.com</a>
+      <span class="divider">|</span>
+      <a href="mailto:office@touchoil.pro"><i data-lucide="mail"></i> office@touchoil.pro</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<script>
+const C={primary:'#1e4799',accent:'#f4801a',success:'#2a8a52',c4:'#6c5ce7',c5:'#00a3a3',c6:'#b8336a',c7:'#d4860e',c8:'#7d8597',c9:'#3aaed8',muted:'#5a6480',grid:'#e8edf5'};
+Chart.defaults.font.family="Inter, sans-serif";
+Chart.defaults.color="#5a6480";
+Chart.defaults.font.size=12;
+Chart.defaults.maintainAspectRatio=false;
+Chart.defaults.responsive=true;
+const charts={};
+
+// 1. Доля заказчиков (doughnut)
+new Chart(document.getElementById('chShare'),{type:'doughnut',
+ data:{labels:['Группа «Татнефть»','Удмуртнефть-Бурение','ГБУ «УДП» (Пермь)','Завод Бурсервис','ННК','Волгабурмаш','ТНГ-Групп','Прочие'],
+ datasets:[{data:[10,7,6,5,4,3,3,13],
+ backgroundColor:[C.primary,C.accent,C.success,C.c4,C.c5,C.c6,C.c7,C.c8],borderColor:'#fff',borderWidth:2}]},
+ options:{plugins:{legend:{position:'right',labels:{boxWidth:12,padding:10,font:{size:11.5}}}},cutout:'58%'}});
+
+// 2. Число процедур по годам (bar)
+new Chart(document.getElementById('chYear'),{type:'bar',
+ data:{labels:['2025 (полный год)','2026 (5 мес.)'],
+ datasets:[{label:'Процедуры',data:[37,24],backgroundColor:[C.primary,C.accent],borderRadius:8,maxBarThickness:90}]},
+ options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:C.grid}},x:{grid:{display:false}}}}});
+
+// 2b. Раскрытая НМЦ (bar)
+new Chart(document.getElementById('chMoney'),{type:'bar',
+ data:{labels:['2025 (год)','2026 (5 мес.)'],
+ datasets:[{label:'млн ₽',data:[15.16,27.19],backgroundColor:[C.c8,C.success],borderRadius:8,maxBarThickness:90}]},
+ options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.y+' млн ₽'}}},scales:{y:{beginAtZero:true,grid:{color:C.grid},ticks:{callback:v=>v+' млн'}},x:{grid:{display:false}}}}});
+
+// 3. По заказчикам (grouped bar)
+charts.byCust=new Chart(document.getElementById('chByCust'),{type:'bar',
+ data:{labels:['Группа «Татнефть»','Удмуртнефть-Бурение','ГБУ «УДП» (Пермь)','Завод Бурсервис','ННК','Волгабурмаш','ТНГ-Групп','Оренбургнефтеотдача'],
+ datasets:[
+  {label:'2025',data:[6,5,3,3,2,1,0,1],backgroundColor:C.primary,borderRadius:6,maxBarThickness:34},
+  {label:'2026 (5 мес.)',data:[4,2,3,2,2,2,3,1],backgroundColor:C.accent,borderRadius:6,maxBarThickness:34}]},
+ options:{plugins:{legend:{position:'top'}},scales:{y:{beginAtZero:true,grid:{color:C.grid}},x:{grid:{display:false},ticks:{font:{size:10.5},maxRotation:30,minRotation:0}}}}});
+
+// 5. Структура спроса (horizontal bar)
+new Chart(document.getElementById('chStruct'),{type:'bar',
+ data:{labels:['Сервис / отработка','Поставка/аренда долот','Буровой инструмент','Аренда буроборуд.','Оснастка / стенды','Лом долот'],
+ datasets:[{label:'Процедур',data:[20,19,13,3,3,2],
+ backgroundColor:[C.primary,C.accent,C.c5,C.c4,C.c7,C.c8],borderRadius:6,maxBarThickness:30}]},
+ options:{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,grid:{color:C.grid}},y:{grid:{display:false}}}}});
+
+// 6. Категории по годам (grouped bar)
+charts.catYear=new Chart(document.getElementById('chCatYear'),{type:'bar',
+ data:{labels:['Сервис','Поставка/аренда','Буровой инстр.','Аренда оборуд.','Оснастка','Лом'],
+ datasets:[
+  {label:'2025',data:[15,13,7,0,1,1],backgroundColor:C.primary,borderRadius:6,maxBarThickness:34},
+  {label:'2026 (5 мес.)',data:[5,6,6,3,2,1],backgroundColor:C.accent,borderRadius:6,maxBarThickness:34}]},
+ options:{plugins:{legend:{position:'top'}},scales:{y:{beginAtZero:true,grid:{color:C.grid}},x:{grid:{display:false},ticks:{font:{size:11}}}}}});
+
+// 8. Тип торгов (doughnut)
+new Chart(document.getElementById('chType'),{type:'doughnut',
+ data:{labels:['Коммерческие (B2B)','223-ФЗ (ЕИС)','44-ФЗ (госзаказ)','Реализация'],
+ datasets:[{data:[40,12,7,2],backgroundColor:[C.primary,C.accent,C.success,C.c8],borderColor:'#fff',borderWidth:2}]},
+ options:{plugins:{legend:{display:false}},cutout:'58%'}});
+
+// Interactive period toggles on grouped charts (dataset 0 = 2025, dataset 1 = 2026)
+document.querySelectorAll('.seg').forEach(seg=>{
+  const chart = seg.dataset.seg==='cust' ? charts.byCust : charts.catYear;
+  seg.querySelectorAll('button').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      seg.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      const v=btn.dataset.val;
+      chart.getDatasetMeta(0).hidden = (v==='2026');
+      chart.getDatasetMeta(1).hidden = (v==='2025');
+      chart.update();
+    });
+  });
+});
+
+// Reveal sections and KPI grid on scroll
+document.querySelectorAll('section, .kpi-grid').forEach(el=>el.classList.add('reveal'));
+const rev=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');rev.unobserve(e.target);}});},{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>rev.observe(el));
+
+// Sticky nav active state
+const links=[...document.querySelectorAll('.nav-link')];
+const secs=links.map(l=>document.querySelector(l.getAttribute('href')));
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){
+  const id='#'+e.target.id;links.forEach(l=>l.classList.toggle('active',l.getAttribute('href')===id));}});},
+ {rootMargin:'-55% 0px -40% 0px'});
+secs.forEach(s=>s&&io.observe(s));
+
+lucide.createIcons();
+</script>
+</body>
+</html>
